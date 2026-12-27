@@ -1,0 +1,21 @@
+# Textfile mode: write /var/lib/node_exporter/textfile_collector/timers.prom
+# for node_exporter's textfile collector instead of opening a port.
+# Pair with timer-exporter-textfile.timer.
+[Unit]
+Description=Write systemd timer metrics for node_exporter
+Documentation=https://github.com/thanhan92f1/timer-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/timer-exporter \
+    --textfile=/var/lib/node_exporter/textfile_collector/timers.prom \
+    --state-file=/var/lib/timer-exporter/state.json \
+    --timers.exclude=timer-exporter-textfile\.timer
+StateDirectory=timer-exporter
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/node_exporter/textfile_collector
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX

@@ -86,23 +86,35 @@ jobs:
             grep -q '^systemd_timer_info{service="apt-daily.service",timer="apt-daily.timer"} 1$' timers.prom
             grep -q '^systemd_timer_next_elapse_timestamp_seconds{timer="apt-daily.timer"} ' timers.prom
           fi
-      - name: Exporter mode
+      - name: Include filter
         run: |
           set -euo pipefail
-          ./timer-exporter --web.listen-address 127.0.0.1:9733 --timers.include 'te-ci-.*' &
-          pid=$!
+          ./timer-exporter --textfile only-ci.prom --timers.include 'te-ci-.*'
+          grep -qx 'systemd_timer_timers 2' only-ci.prom
+          if grep -q 'timer="apt-daily.timer"' only-ci.prom; then exit 1; fi
+      - name: Exporter mode via the example systemd unit
+        run: |
+          set -euo pipefail
+          sudo install -m 0755 timer-exporter /usr/local/bin/timer-exporter
+          systemd-analyze verify examples/timer-exporter.service examples/timer-exporter-textfile.service examples/timer-exporter-textfile.timer
+          sudo install -m 0644 examples/timer-exporter.service /etc/systemd/system/timer-exporter.service
+          sudo systemctl daemon-reload
+          sudo systemctl start timer-exporter.service
           for _ in $(seq 1 40); do
             if curl -fsS http://127.0.0.1:9733/metrics -o metrics.txt; then break; fi
             sleep 0.5
           done
+          systemctl status --no-pager timer-exporter.service
           grep '^systemd_timer_' metrics.txt
           grep -qx 'systemd_timer_up 1' metrics.txt
-          grep -qx 'systemd_timer_timers 2' metrics.txt
-          kill -TERM "$pid"
-          wait "$pid"
+          grep -q '^systemd_timer_last_run_success{timer="te-ci-fail.timer"} 0$' metrics.txt
+          curl -fsS http://127.0.0.1:9733/ | grep -q 'href="/metrics"'
+      - name: Exporter logs
+        if: failure()
+        run: journalctl -u timer-exporter.service --no-pager || true
       - name: Clean up
         if: always()
-        run: sudo systemctl stop te-ci-ok.timer te-ci-ok.service te-ci-fail.timer || true
+        run: sudo systemctl stop timer-exporter.service te-ci-ok.timer te-ci-ok.service te-ci-fail.timer || true
 
   tidy:
     name: go.mod / go.sum tidy
@@ -143,6 +155,8 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with:
           version: latest
+      - name: Check example alerting rules with promtool
+        run: docker run --rm -v "$PWD/examples:/rules:ro" --entrypoint promtool prom/prometheus:latest check rules /rules/alerts.yml
 
   gitleaks:
     runs-on: ubuntu-latest
