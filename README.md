@@ -45,7 +45,7 @@ hardened unit (unprivileged system user, read-only file system, syscall
 filter). Reading unit properties over the system bus needs no privileges.
 
 ```sh
-sudo install -m 0644 examples/timer-exporter.sysusers /etc/sysusers.d/timer-exporter.conf
+sudo install -D -m 0644 examples/timer-exporter.sysusers /etc/sysusers.d/timer-exporter.conf
 sudo systemd-sysusers
 sudo install -m 0644 examples/timer-exporter.service /etc/systemd/system/
 sudo systemctl daemon-reload

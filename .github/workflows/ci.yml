@@ -104,7 +104,7 @@ jobs:
           set -euo pipefail
           sudo install -m 0755 timer-exporter /usr/local/bin/timer-exporter
           systemd-analyze verify examples/timer-exporter.service examples/timer-exporter-textfile.service examples/timer-exporter-textfile.timer
-          sudo install -m 0644 examples/timer-exporter.sysusers /etc/sysusers.d/timer-exporter.conf
+          sudo install -D -m 0644 examples/timer-exporter.sysusers /etc/sysusers.d/timer-exporter.conf
           sudo systemd-sysusers
           sudo install -m 0644 examples/timer-exporter.service /etc/systemd/system/timer-exporter.service
           sudo systemctl daemon-reload
