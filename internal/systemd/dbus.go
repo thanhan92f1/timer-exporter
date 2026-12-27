@@ -57,7 +57,7 @@ func (s *DBusSource) ListTimers(ctx context.Context) ([]Unit, error) {
 	}
 	out := make([]Unit, 0, len(units))
 	for _, u := range units {
-		out = append(out, Unit{Name: u.Name, ActiveState: u.ActiveState})
+		out = append(out, Unit{Name: u.Name, LoadState: u.LoadState, ActiveState: u.ActiveState})
 	}
 	return out, nil
 }

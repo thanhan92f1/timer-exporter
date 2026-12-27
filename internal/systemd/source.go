@@ -14,7 +14,11 @@ import (
 
 // Unit is a loaded timer unit as returned by ListTimers.
 type Unit struct {
-	Name        string
+	Name string
+	// LoadState is "loaded" for a usable unit; "not-found" and "masked"
+	// units can show up in the list too, for example when another unit
+	// still references a removed timer.
+	LoadState   string
 	ActiveState string
 }
 

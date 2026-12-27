@@ -28,8 +28,10 @@ expect the two transient timers that CI creates; to run them locally on a
 disposable machine:
 
 ```sh
-sudo systemd-run --unit=te-ci-ok --on-active=1s -p RemainAfterExit=yes /bin/sh -c 'sleep 1'
-sudo systemd-run --unit=te-ci-fail --on-active=1s /bin/sh -c 'exit 3'
+sudo systemd-run --unit=te-ci-ok --on-active=1s --timer-property=RemainAfterElapse=yes \
+  -p RemainAfterExit=yes /bin/sh -c 'sleep 1'
+sudo systemd-run --unit=te-ci-fail --on-active=1s --timer-property=RemainAfterElapse=yes \
+  /bin/sh -c 'exit 3'
 sleep 5
 TIMER_EXPORTER_OK_TIMER=te-ci-ok.timer TIMER_EXPORTER_FAIL_TIMER=te-ci-fail.timer \
   go test -tags integration -run Integration -v ./internal/systemd/

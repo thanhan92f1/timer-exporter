@@ -44,6 +44,12 @@ func TestIntegrationListAndRead(t *testing.T) {
 		if !strings.HasSuffix(u.Name, ".timer") {
 			t.Errorf("ListTimers returned non-timer unit %q", u.Name)
 		}
+		if u.LoadState != "loaded" {
+			// e.g. fwupd-refresh.timer on GitHub's runners: listed, but
+			// not-found/masked, so it has no Unit= and no schedule.
+			t.Logf("%s: load state %q, skipped", u.Name, u.LoadState)
+			continue
+		}
 		tm, err := src.Timer(ctx, u.Name)
 		if err != nil {
 			t.Errorf("Timer(%s): %v", u.Name, err)
@@ -77,6 +83,17 @@ func TestIntegrationListAndRead(t *testing.T) {
 func readPair(t *testing.T, timer string) (Timer, Service) {
 	t.Helper()
 	src, ctx := dialSystem(t)
+	units, err := src.ListTimers(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := false
+	for _, u := range units {
+		listed = listed || (u.Name == timer && u.LoadState == "loaded")
+	}
+	if !listed {
+		t.Fatalf("%s is not listed as a loaded timer", timer)
+	}
 	tm, err := src.Timer(ctx, timer)
 	if err != nil {
 		t.Fatal(err)

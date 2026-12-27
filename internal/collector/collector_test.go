@@ -89,6 +89,8 @@ func newFixture() *fakeSource {
 			{Name: "target.timer", ActiveState: "inactive"},
 			{Name: "startlimit.timer", ActiveState: "active"},
 			{Name: "apt-daily.timer", ActiveState: "active"},
+			{Name: "removed.timer", LoadState: "not-found", ActiveState: "inactive"},
+			{Name: "masked.timer", LoadState: "masked", ActiveState: "inactive"},
 		},
 		timers: map[string]systemd.Timer{
 			"backup.timer": {
@@ -252,7 +254,7 @@ func TestCollectorMetrics(t *testing.T) {
 		{`systemd_timer_active{timer="target.timer"}`, 0},
 		{`systemd_timer_last_run_success{timer="startlimit.timer"}`, 0},
 		{`systemd_timer_last_run_result{result="start-limit-hit",timer="startlimit.timer"}`, 1},
-})
+	})
 
 	expectAbsent(t, got,
 		// fail.timer never succeeded as far as we know.
@@ -272,6 +274,9 @@ func TestCollectorMetrics(t *testing.T) {
 		// Failed before exec: no exit status, no duration.
 		`systemd_timer_last_run_exit_status{timer="startlimit.timer"}`,
 		`systemd_timer_last_run_duration_seconds{timer="startlimit.timer"}`,
+		// Not loaded.
+		`systemd_timer_info{service="",timer="removed.timer"}`,
+		`systemd_timer_active{timer="masked.timer"}`,
 		// Excluded by regex.
 		`systemd_timer_info{service="apt-daily.service",timer="apt-daily.timer"}`,
 		`systemd_timer_active{timer="apt-daily.timer"}`,
@@ -324,7 +329,7 @@ func TestCollectorPartialFailure(t *testing.T) {
 		// The timer half of backup.timer is still reported.
 		{`systemd_timer_info{service="backup.service",timer="backup.timer"}`, 1},
 		{`systemd_timer_service_running{timer="running.timer"}`, 1},
-})
+	})
 	expectAbsent(t, got,
 		`systemd_timer_active{timer="fail.timer"}`,
 		`systemd_timer_service_running{timer="backup.timer"}`,
@@ -368,7 +373,7 @@ func TestTrackerKeepsSuccessAfterFailure(t *testing.T) {
 		{`systemd_timer_last_run_success{timer="backup.timer"}`, 0},
 		{`systemd_timer_last_success_timestamp_seconds{timer="backup.timer"}`, nowSec - 3600 + 42.5},
 		{`systemd_timer_seconds_since_last_success{timer="backup.timer"}`, 3600 - 42.5},
-})
+	})
 
 	// While a new run is in progress the old success is still known.
 	svc.Result = "success"
@@ -378,7 +383,7 @@ func TestTrackerKeepsSuccessAfterFailure(t *testing.T) {
 	expect(t, got, []kv{
 		{`systemd_timer_service_running{timer="backup.timer"}`, 1},
 		{`systemd_timer_seconds_since_last_success{timer="backup.timer"}`, 3600 - 42.5},
-})
+	})
 
 	// Removed timers are forgotten.
 	src.units = src.units[:1]

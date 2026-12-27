@@ -173,6 +173,12 @@ func (c *Collector) collect(ctx context.Context, ch chan<- prometheus.Metric) bo
 		if !c.Match(u.Name) || seen[u.Name] {
 			continue
 		}
+		if u.LoadState != "" && u.LoadState != "loaded" {
+			// Masked or missing timers have no schedule and no service;
+			// systemd still lists them while something references them.
+			log.Debug("skipping timer that is not loaded", "timer", u.Name, "load_state", u.LoadState)
+			continue
+		}
 		seen[u.Name] = true
 		t, err := src.Timer(ctx, u.Name)
 		if err != nil {

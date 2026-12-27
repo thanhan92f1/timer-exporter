@@ -49,11 +49,15 @@ jobs:
         run: |
           set -euo pipefail
           systemctl --version
-          # RemainAfterExit keeps the successful transient service loaded
-          # (and its run timestamps readable) after it exits.
-          sudo systemd-run --unit=te-ci-ok --on-active=1s --timer-property=AccuracySec=10ms \
+          # systemd-run creates transient timers with RemainAfterElapse=no,
+          # so they would be garbage-collected right after firing; keep
+          # them. RemainAfterExit keeps the successful transient service
+          # (and its run timestamps) loaded after it exits.
+          sudo systemd-run --unit=te-ci-ok --on-active=1s \
+            --timer-property=AccuracySec=10ms --timer-property=RemainAfterElapse=yes \
             -p RemainAfterExit=yes /bin/sh -c 'sleep 1'
-          sudo systemd-run --unit=te-ci-fail --on-active=1s --timer-property=AccuracySec=10ms \
+          sudo systemd-run --unit=te-ci-fail --on-active=1s \
+            --timer-property=AccuracySec=10ms --timer-property=RemainAfterElapse=yes \
             /bin/sh -c 'exit 3'
           for _ in $(seq 1 60); do
             ok=$(systemctl show -p ExecMainExitTimestampMonotonic --value te-ci-ok.service)
