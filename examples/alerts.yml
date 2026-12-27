@@ -1,0 +1,74 @@
+# Example Prometheus alerting rules for timer-exporter.
+# Adjust thresholds and the timer selectors to your fleet.
+groups:
+  - name: systemd-timers
+    rules:
+      - alert: SystemdTimerExporterDown
+        expr: systemd_timer_up == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "timer-exporter cannot read systemd on {{ $labels.instance }}"
+          description: "systemd_timer_up has been 0 for 10 minutes; timer metrics may be missing or incomplete."
+
+      - alert: SystemdTimerFailed
+        expr: systemd_timer_last_run_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.timer }} failed on {{ $labels.instance }}"
+          description: >-
+            The last run of the service behind {{ $labels.timer }} did not succeed.
+            Check `systemctl status` and `journalctl -u` for the service.
+
+      # A timer whose service has not succeeded for longer than expected.
+      # The default threshold is 26h, which suits daily jobs; override per
+      # timer with a separate rule or a recording rule that joins a
+      # threshold metric.
+      - alert: SystemdTimerStale
+        expr: systemd_timer_seconds_since_last_success{timer!~"apt-.*|man-db.timer"} > 26 * 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.timer }} has not succeeded for {{ $value | humanizeDuration }}"
+          description: "No successful run of the service behind {{ $labels.timer }} on {{ $labels.instance }} within the expected interval."
+
+      # A weekly job: tighter selector, longer threshold.
+      - alert: SystemdWeeklyTimerStale
+        expr: systemd_timer_seconds_since_last_success{timer="fstrim.timer"} > 8 * 86400
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.timer }} has not succeeded for over a week on {{ $labels.instance }}"
+
+      # The timer should have fired already but has not (e.g. the manager
+      # missed it, or the timer is stuck in the past).
+      - alert: SystemdTimerOverdue
+        expr: time() - systemd_timer_next_elapse_timestamp_seconds > 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.timer }} is overdue by {{ $value | humanizeDuration }} on {{ $labels.instance }}"
+
+      # A timer that exists but is not active will never fire.
+      - alert: SystemdTimerInactive
+        expr: systemd_timer_active == 0
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.timer }} is not active on {{ $labels.instance }}"
+
+      # A run that takes much longer than usual.
+      - alert: SystemdTimerServiceRunningLong
+        expr: systemd_timer_service_running == 1 and (time() - systemd_timer_last_run_start_timestamp_seconds) > 6 * 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The service behind {{ $labels.timer }} has been running for over 6h on {{ $labels.instance }}"
