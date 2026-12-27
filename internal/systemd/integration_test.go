@@ -135,7 +135,16 @@ func TestIntegrationFailedTimer(t *testing.T) {
 	if name == "" {
 		t.Skip("TIMER_EXPORTER_FAIL_TIMER not set")
 	}
-	_, svc := readPair(t, name)
+	tm, svc := readPair(t, name)
+	// CI gives this timer OnUnitInactiveSec=1h, a monotonic trigger, so
+	// this checks the monotonic-to-wall-clock conversion against reality.
+	next, ok := ResolveNextElapse(tm.NextElapseUSecRealtime, tm.NextElapseUSecMonotonic, Now())
+	if !ok {
+		t.Fatalf("%s: no next elapse (realtime=%d monotonic=%d)", name, tm.NextElapseUSecRealtime, tm.NextElapseUSecMonotonic)
+	}
+	if d := time.Until(next); d < 50*time.Minute || d > 61*time.Minute {
+		t.Errorf("%s: next elapse in %v, want about 1h", name, d)
+	}
 	if svc.Result != "exit-code" || svc.ExecMainStatus != 3 {
 		t.Errorf("result %q status %d, want exit-code/3", svc.Result, svc.ExecMainStatus)
 	}

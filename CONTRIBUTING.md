@@ -28,9 +28,9 @@ expect the two transient timers that CI creates; to run them locally on a
 disposable machine:
 
 ```sh
-sudo systemd-run --unit=te-ci-ok --on-active=1s --timer-property=RemainAfterElapse=yes \
+sudo systemd-run --unit=te-ci-ok --on-active=1s --on-unit-inactive=1h \
   -p RemainAfterExit=yes /bin/sh -c 'sleep 1'
-sudo systemd-run --unit=te-ci-fail --on-active=1s --timer-property=RemainAfterElapse=yes \
+sudo systemd-run --unit=te-ci-fail --on-active=1s --on-unit-inactive=1h \
   /bin/sh -c 'exit 3'
 sleep 5
 TIMER_EXPORTER_OK_TIMER=te-ci-ok.timer TIMER_EXPORTER_FAIL_TIMER=te-ci-fail.timer \

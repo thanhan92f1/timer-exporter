@@ -49,15 +49,17 @@ jobs:
         run: |
           set -euo pipefail
           systemctl --version
-          # systemd-run creates transient timers with RemainAfterElapse=no,
-          # so they would be garbage-collected right after firing; keep
-          # them. RemainAfterExit keeps the successful transient service
-          # (and its run timestamps) loaded after it exits.
-          sudo systemd-run --unit=te-ci-ok --on-active=1s \
-            --timer-property=AccuracySec=10ms --timer-property=RemainAfterElapse=yes \
+          # A transient timer that has fired for the last time is
+          # garbage-collected (even with RemainAfterElapse=yes), so both
+          # timers get a second, monotonic trigger one hour after their
+          # service went inactive; that keeps them loaded and also gives
+          # the tests a monotonic next elapse to resolve. RemainAfterExit
+          # keeps the successful transient service loaded after it exits.
+          sudo systemd-run --unit=te-ci-ok --on-active=1s --on-unit-inactive=1h \
+            --timer-property=AccuracySec=10ms \
             -p RemainAfterExit=yes /bin/sh -c 'sleep 1'
-          sudo systemd-run --unit=te-ci-fail --on-active=1s \
-            --timer-property=AccuracySec=10ms --timer-property=RemainAfterElapse=yes \
+          sudo systemd-run --unit=te-ci-fail --on-active=1s --on-unit-inactive=1h \
+            --timer-property=AccuracySec=10ms \
             /bin/sh -c 'exit 3'
           for _ in $(seq 1 60); do
             ok=$(systemctl show -p ExecMainExitTimestampMonotonic --value te-ci-ok.service)
@@ -85,6 +87,7 @@ jobs:
           grep -q '^systemd_timer_last_run_result{result="exit-code",timer="te-ci-fail.timer"} 1$' timers.prom
           grep -q '^systemd_timer_seconds_since_last_success{timer="te-ci-ok.timer"} ' timers.prom
           grep -q '^systemd_timer_last_trigger_timestamp_seconds{timer="te-ci-ok.timer"} ' timers.prom
+          grep -q '^systemd_timer_next_elapse_timestamp_seconds{timer="te-ci-fail.timer"} ' timers.prom
           grep -q '"te-ci-ok.timer"' state.json
           if grep -q 'timer="apt-daily.timer"' timers.prom; then
             grep -q '^systemd_timer_info{service="apt-daily.service",timer="apt-daily.timer"} 1$' timers.prom
