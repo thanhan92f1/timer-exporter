@@ -16,7 +16,7 @@ You should get a first response within a week.
 
 timer-exporter only reads unit properties over D-Bus and never starts,
 stops or modifies units. It needs no privileges and the example unit runs
-it with `DynamicUser=yes` and a strict sandbox. Its HTTP endpoint has no
+it as an unprivileged system user in a strict sandbox. Its HTTP endpoint has no
 authentication: the metrics reveal the names of timers and services and
 their schedules. Bind it to a trusted interface or put it behind a
 firewall or reverse proxy if that is sensitive in your environment.

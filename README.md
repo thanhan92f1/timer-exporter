@@ -41,10 +41,12 @@ go install github.com/thanhan92f1/timer-exporter/cmd/timer-exporter@latest
 ### As a service
 
 [`examples/timer-exporter.service`](examples/timer-exporter.service) is a
-hardened unit (`DynamicUser=yes`, read-only file system, syscall filter).
-Reading unit properties over the system bus needs no privileges.
+hardened unit (unprivileged system user, read-only file system, syscall
+filter). Reading unit properties over the system bus needs no privileges.
 
 ```sh
+sudo install -m 0644 examples/timer-exporter.sysusers /etc/sysusers.d/timer-exporter.conf
+sudo systemd-sysusers
 sudo install -m 0644 examples/timer-exporter.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now timer-exporter

@@ -1,0 +1,4 @@
+# systemd-sysusers configuration: creates the unprivileged system user the
+# example unit runs as. Install as /etc/sysusers.d/timer-exporter.conf and
+# run systemd-sysusers.
+u timer-exporter - "Prometheus systemd timer exporter" /

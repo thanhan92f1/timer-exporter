@@ -1,6 +1,7 @@
 # systemd unit for running timer-exporter as a long-lived exporter.
-# Install the binary to /usr/local/bin and this file to
-# /etc/systemd/system/, then: systemctl enable --now timer-exporter
+# Install the binary to /usr/local/bin, timer-exporter.sysusers to
+# /etc/sysusers.d/timer-exporter.conf (then run systemd-sysusers) and this
+# file to /etc/systemd/system/, then: systemctl enable --now timer-exporter
 [Unit]
 Description=Prometheus exporter for systemd timers
 Documentation=https://github.com/thanhan92f1/timer-exporter
@@ -14,7 +15,10 @@ Restart=on-failure
 RestartSec=5s
 
 # Reading unit properties over the system bus needs no privileges.
-DynamicUser=yes
+# A static system user is used instead of DynamicUser=yes: on Ubuntu 24.04
+# the system bus resets connections from DynamicUser services.
+User=timer-exporter
+Group=timer-exporter
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
