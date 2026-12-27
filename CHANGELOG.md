@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 
 - Prometheus collector for systemd timers over D-Bus: last trigger, next
@@ -16,3 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HTTP exporter mode and one-shot textfile mode with an optional state file.
 - Include/exclude regular expressions and `--system`/`--user` bus selection.
 - Example alerting rules and systemd units.
+
+[Unreleased]: https://github.com/thanhan92f1/timer-exporter/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thanhan92f1/timer-exporter/releases/tag/v0.1.0
