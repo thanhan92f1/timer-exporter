@@ -1,0 +1,4 @@
+/timer-exporter
+/dist/
+*.prom
+coverage.out
